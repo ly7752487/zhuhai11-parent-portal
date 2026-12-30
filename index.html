@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f5b4b">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex,nofollow">
-  <title>Parent Access · Student Growth Portal</title>
+  <title>家长查询 · 学生成长记录</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f5b4b'/%3E%3Cpath d='M17 23h30M17 32h30M17 41h21' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js"></script>
@@ -17,28 +17,30 @@
     <section id="loginView" class="login-view">
       <div class="login-layout">
         <div class="brand-block">
-          <h1 id="loginPageTitle">Student Growth Portal</h1>
-          <p class="login-desc">Parent Access</p>
+          <div class="school-mark" aria-hidden="true">11</div>
+          <p id="loginSchoolName" class="eyebrow">Zhuhai No. 11 Middle School</p>
+          <h1 id="loginPageTitle">学生成长记录</h1>
+          <p class="login-desc">家长查询入口</p>
         </div>
 
         <form id="loginForm" class="login-form" novalidate>
           <div class="field">
-            <label for="loginCode">Student access code</label>
+            <label for="loginCode">学生查询码</label>
             <input id="loginCode" name="loginCode" type="text" autocomplete="username"
-                   autocapitalize="characters" spellcheck="false" placeholder="Enter the code provided by the teacher">
+                   autocapitalize="characters" spellcheck="false" placeholder="请输入老师发放的查询码">
           </div>
           <div class="field">
-            <label for="loginPassword">Password</label>
+            <label for="loginPassword">密码</label>
             <div class="password-field">
               <input id="loginPassword" name="password" type="password"
-                     autocomplete="current-password" placeholder="Enter your password">
-              <button id="togglePassword" class="text-button" type="button">Show</button>
+                     autocomplete="current-password" placeholder="请输入密码">
+              <button id="togglePassword" class="text-button" type="button">显示</button>
             </div>
           </div>
           <div id="loginError" class="form-error" role="alert" hidden></div>
-          <button id="loginSubmit" class="button primary wide" type="submit">Sign In</button>
-          <p class="login-help">Forgot your password? Contact the teacher to reset it.</p>
-          <div id="demoNote" class="demo-note" hidden>Demo mode is enabled. Enter any access code and password to preview the portal.</div>
+          <button id="loginSubmit" class="button primary wide" type="submit">登录</button>
+          <p class="login-help">忘记密码请联系班主任重置</p>
+          <div id="demoNote" class="demo-note" hidden>本地演示已开启，输入任意查询码和密码即可预览家长端。</div>
         </form>
       </div>
     </section>
@@ -47,11 +49,15 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="brand-small">
-            <strong id="topPageTitle">Student Growth Portal</strong>
+            <span class="school-mark small" aria-hidden="true">11</span>
+            <div>
+              <strong id="topSchoolName">Zhuhai No. 11 Middle School</strong>
+              <span id="topPageTitle">学生成长记录</span>
+            </div>
           </div>
           <div class="top-actions">
-            <button id="studentSwitchButton" class="button ghost compact" type="button" hidden>Switch Student</button>
-            <button id="accountButton" class="button ghost compact" type="button">Account</button>
+            <button id="studentSwitchButton" class="button ghost compact" type="button" hidden>切换孩子</button>
+            <button id="accountButton" class="button ghost compact" type="button">账号</button>
           </div>
         </div>
       </header>
@@ -60,13 +66,13 @@
         <section class="student-band">
           <div class="content student-band-inner">
             <div class="student-identity">
-              <div id="studentAvatar" class="student-avatar" aria-hidden="true">S</div>
+              <div id="studentAvatar" class="student-avatar" aria-hidden="true">张</div>
               <div class="student-copy">
                 <p id="studentMeta" class="student-meta"></p>
                 <h1 id="studentName"></h1>
               </div>
             </div>
-            <div id="summaryStats" class="summary-stats" aria-label="Published records overview"></div>
+            <div id="summaryStats" class="summary-stats" aria-label="本学期发布概况"></div>
           </div>
         </section>
 
@@ -74,12 +80,12 @@
           <section class="portal-section history-section" aria-labelledby="historyTitle">
             <div class="section-heading">
               <div>
-                <h2 id="historyTitle">Student Records</h2>
-                <p id="recordCountLabel">View published records by date</p>
+                <h2 id="historyTitle">成长记录</h2>
+                <p id="recordCountLabel">按时间查看历史发布</p>
               </div>
-              <button id="refreshButton" class="button ghost compact" type="button">Refresh</button>
+              <button id="refreshButton" class="button ghost compact" type="button">刷新</button>
             </div>
-            <div id="filterTabs" class="filter-tabs" role="tablist" aria-label="Record categories"></div>
+            <div id="filterTabs" class="filter-tabs" role="tablist" aria-label="记录分类"></div>
             <div id="recordList" class="timeline" aria-live="polite"></div>
           </section>
         </div>
@@ -88,19 +94,19 @@
 
     <section id="detailView" class="overlay-page" hidden aria-modal="true" role="dialog" aria-labelledby="detailTitle">
       <header class="detail-bar">
-        <button id="detailBackButton" class="button ghost compact" type="button">Back</button>
-        <span>Record Details</span>
+        <button id="detailBackButton" class="button ghost compact" type="button">返回</button>
+        <span>记录详情</span>
         <span class="detail-bar-spacer"></span>
       </header>
       <div class="content detail-content">
         <div id="detailHeader" class="detail-header"></div>
         <section id="detailTextSection" class="detail-section" hidden>
-          <h2>Teacher Notes</h2>
+          <h2>老师记录</h2>
           <div id="detailText" class="detail-copy"></div>
         </section>
         <section id="detailFilesSection" class="detail-section" hidden>
           <div class="detail-section-title">
-            <h2>Annotated Scans</h2>
+            <h2>批注扫描件</h2>
             <span id="detailFileCount"></span>
           </div>
           <div id="detailFiles" class="file-grid"></div>
@@ -108,19 +114,19 @@
       </div>
     </section>
 
-    <div id="imageViewer" class="image-viewer" hidden role="dialog" aria-modal="true" aria-label="View annotated scans">
+    <div id="imageViewer" class="image-viewer" hidden role="dialog" aria-modal="true" aria-label="查看批注扫描件">
       <div class="viewer-top">
-        <button id="viewerCloseButton" class="viewer-button" type="button">Close</button>
+        <button id="viewerCloseButton" class="viewer-button" type="button">关闭</button>
         <span id="viewerCounter"></span>
-        <button id="viewerDownloadButton" class="viewer-button" type="button">Download</button>
+        <button id="viewerDownloadButton" class="viewer-button" type="button">下载</button>
       </div>
       <div class="viewer-stage">
-        <button id="viewerPrevButton" class="viewer-nav" type="button">Previous</button>
+        <button id="viewerPrevButton" class="viewer-nav" type="button">上一页</button>
         <div class="viewer-media">
-          <img id="viewerImage" alt="Annotated student work">
-          <div id="viewerLoading" class="viewer-loading">Loading</div>
+          <img id="viewerImage" alt="学生批注扫描件">
+          <div id="viewerLoading" class="viewer-loading">正在加载</div>
         </div>
-        <button id="viewerNextButton" class="viewer-nav" type="button">Next</button>
+        <button id="viewerNextButton" class="viewer-nav" type="button">下一页</button>
       </div>
     </div>
 
@@ -128,7 +134,7 @@
       <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-head">
           <h2 id="modalTitle"></h2>
-          <button id="modalCloseButton" class="text-button" type="button">Close</button>
+          <button id="modalCloseButton" class="text-button" type="button">关闭</button>
         </div>
         <div id="modalBody" class="modal-body"></div>
         <div id="modalFoot" class="modal-foot"></div>
