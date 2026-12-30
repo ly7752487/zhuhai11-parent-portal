@@ -2,8 +2,7 @@
   'use strict';
 
   var CFG = Object.assign({
-    schoolName: '学校',
-    pageTitle: '学生成长记录',
+    pageTitle: 'Student Growth Portal',
     supabaseUrl: '',
     supabaseAnonKey: '',
     authEmailDomain: 'parents.school',
@@ -15,18 +14,18 @@
   var LAST_CHILD_KEY = 'parent_portal_last_child_v1';
 
   var KIND = {
-    summary: { label: '综合情况', order: 1 },
-    profile: { label: '学生档案', order: 5 },
-    homework: { label: '作业', order: 10 },
-    exam: { label: '考试', order: 20 },
-    classroom: { label: '课堂', order: 30 },
-    attendance: { label: '考勤', order: 35 },
-    record: { label: '成长记录', order: 40 },
-    quality: { label: '综合素养', order: 50 },
-    honor: { label: '荣誉', order: 60 },
-    comment: { label: '评语', order: 70 },
-    report: { label: '成长报告', order: 80 },
-    notice: { label: '通知', order: 90 }
+    summary: { label: 'Overview', order: 1 },
+    profile: { label: 'Student Profile', order: 5 },
+    homework: { label: 'Homework', order: 10 },
+    exam: { label: 'Exams', order: 20 },
+    classroom: { label: 'Classroom', order: 30 },
+    attendance: { label: 'Attendance', order: 35 },
+    record: { label: 'Growth Records', order: 40 },
+    quality: { label: 'Holistic Development', order: 50 },
+    honor: { label: 'Honors', order: 60 },
+    comment: { label: 'Teacher Comments', order: 70 },
+    report: { label: 'Growth Report', order: 80 },
+    notice: { label: 'Notices', order: 90 }
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -47,10 +46,11 @@
   }
   function dateParts(s) {
     var d = parseDate(s);
-    if (!d) return { day: '--', month: '', full: '日期未填写' };
+    if (!d) return { day: '--', month: '', full: 'Date not set' };
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return {
       day: ('0' + d.getDate()).slice(-2),
-      month: (d.getMonth() + 1) + '月',
+      month: months[d.getMonth()],
       full: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)
     };
   }
@@ -72,7 +72,7 @@
   function isPdfFile(file) {
     return file && (/pdf/i.test(String(file.mime || '')) || /\.pdf$/i.test(String(file.file_name || '')));
   }
-  function kindInfo(kind) { return KIND[kind] || { label: '记录', order: 90 }; }
+  function kindInfo(kind) { return KIND[kind] || { label: 'Record', order: 90 }; }
   function showToast(text, ms) {
     var el = $('#toast');
     el.textContent = text;
@@ -84,7 +84,7 @@
     if (!btn) return;
     if (busy) {
       btn.dataset.label = btn.textContent;
-      btn.textContent = text || '请稍候';
+      btn.textContent = text || 'Please wait';
       btn.disabled = true;
     } else {
       btn.textContent = btn.dataset.label || btn.textContent;
@@ -102,14 +102,14 @@
   function readableApiError(status, data) {
     var raw = String((data && (data.error_description || data.msg || data.message || data.error)) || '');
     if (status === 400 && /invalid_grant|invalid login|invalid credentials|email not confirmed/i.test(raw)) {
-      return '查询码或密码不正确';
+      return 'Incorrect access code or password.';
     }
-    if (status === 401) return '登录已过期，请重新登录';
-    if (status === 403) return '当前账号没有查看这项内容的权限';
-    if (status === 429) return '请求过于频繁，请稍后再试';
-    if (status >= 500) return '服务暂时不可用，请稍后再试';
-    if (/failed to fetch|networkerror|load failed/i.test(raw)) return '网络连接失败，请检查网络后重试';
-    return '操作没有成功，请稍后再试';
+    if (status === 401) return 'Your session has expired. Please sign in again.';
+    if (status === 403) return 'This account does not have permission to view this content.';
+    if (status === 429) return 'Too many requests. Please try again later.';
+    if (status >= 500) return 'The service is temporarily unavailable. Please try again later.';
+    if (/failed to fetch|networkerror|load failed/i.test(raw)) return 'Network connection failed. Check your connection and try again.';
+    return 'The operation was not successful. Please try again later.';
   }
 
   function PortalApi(config) {
@@ -175,7 +175,7 @@
         body: JSON.stringify(body || {})
       });
     } catch (e) {
-      throw new PortalError('网络连接失败，请检查网络后重试');
+      throw new PortalError('Network connection failed. Check your connection and try again.');
     }
     var text = await res.text(), data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
@@ -193,7 +193,7 @@
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined
       });
     } catch (e) {
-      throw new PortalError('网络连接失败，请检查网络后重试');
+      throw new PortalError('Network connection failed. Check your connection and try again.');
     }
     var text = await res.text(), data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
@@ -203,7 +203,7 @@
 
   PortalApi.prototype.signIn = async function (code, password) {
     if (this.localPreview) {
-      if (!String(code || '').trim() || !String(password || '')) throw new PortalError('请输入查询码和密码');
+      if (!String(code || '').trim() || !String(password || '')) throw new PortalError('Enter your access code and password.');
       var localData = await this.localJson('/api/local/login', {
         method: 'POST',
         body: { code: String(code || '').trim(), password: String(password || '') }
@@ -213,7 +213,7 @@
       return this.session;
     }
     if (this.demo) {
-      if (!String(code || '').trim() || !String(password || '')) throw new PortalError('请输入查询码和密码');
+      if (!String(code || '').trim() || !String(password || '')) throw new PortalError('Enter your access code and password.');
       this.session = {
         demo: true,
         access_token: 'demo-token',
@@ -226,13 +226,13 @@
       return this.session;
     }
     var email = this.normalizeLogin(code);
-    if (!email) throw new PortalError('查询码格式不正确，请查看老师发放的查询码');
+    if (!email) throw new PortalError('Invalid access code. Please check the code provided by the teacher.');
     var data = await this.authFetch('/auth/v1/token?grant_type=password', { email: email, password: password });
     return this.storeSession(data, email);
   };
 
   PortalApi.prototype.refresh = async function () {
-    if (this.demo || !this.session || !this.session.refresh_token) throw new PortalError('登录已过期，请重新登录', 401);
+    if (this.demo || !this.session || !this.session.refresh_token) throw new PortalError('Your session has expired. Please sign in again.', 401);
     var data = await this.authFetch('/auth/v1/token?grant_type=refresh_token', { refresh_token: this.session.refresh_token });
     return this.storeSession(data, this.session.email);
   };
@@ -251,9 +251,9 @@
 
   PortalApi.prototype.rest = async function (path, options) {
     options = options || {};
-    if (!this.session) throw new PortalError('请先登录', 401);
+    if (!this.session) throw new PortalError('Please sign in first.', 401);
     if (this.session.expires_at && this.session.expires_at <= Math.floor(Date.now() / 1000) + 45) {
-      try { await this.refresh(); } catch (e) { this.clearSession(); throw new PortalError('登录已过期，请重新登录', 401); }
+      try { await this.refresh(); } catch (e) { this.clearSession(); throw new PortalError('Your session has expired. Please sign in again.', 401); }
     }
     var headers = {
       'apikey': this.key,
@@ -269,13 +269,13 @@
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined
       });
     } catch (e) {
-      throw new PortalError('网络连接失败，请检查网络后重试');
+      throw new PortalError('Network connection failed. Check your connection and try again.');
     }
     var text = await res.text(), data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
     if (!res.ok) {
       if (res.status === 401 && this.session.refresh_token && !options._retried) {
-        try { await this.refresh(); } catch (e) { this.clearSession(); throw new PortalError('登录已过期，请重新登录', 401); }
+        try { await this.refresh(); } catch (e) { this.clearSession(); throw new PortalError('Your session has expired. Please sign in again.', 401); }
         return this.rest(path, Object.assign({}, options, { _retried: true }));
       }
       throw new PortalError(readableApiError(res.status, data), res.status);
@@ -285,10 +285,10 @@
 
   PortalApi.prototype.updatePassword = async function (currentPassword, newPassword) {
     if (this.demo) {
-      if (!currentPassword || String(newPassword || '').length < 6) throw new PortalError('新密码至少需要 6 位');
+      if (!currentPassword || String(newPassword || '').length < 6) throw new PortalError('The new password must be at least 6 characters.');
       return true;
     }
-    if (!this.session || !this.session.email) throw new PortalError('登录已过期，请重新登录', 401);
+    if (!this.session || !this.session.email) throw new PortalError('Your session has expired. Please sign in again.', 401);
     var fresh = await this.authFetch('/auth/v1/token?grant_type=password', {
       email: this.session.email,
       password: currentPassword
@@ -349,7 +349,7 @@
       body: { expiresIn: 3600 }
     });
     var signed = String(data && (data.signedURL || data.signedUrl) || '');
-    if (!signed) throw new PortalError('文件地址读取失败');
+    if (!signed) throw new PortalError('Could not load the file URL.');
     if (/^https?:\/\//i.test(signed)) return signed;
     if (signed.indexOf('/storage/v1/') === 0) return this.base + signed;
     if (signed.indexOf('/object/') === 0) return this.base + '/storage/v1' + signed;
@@ -359,79 +359,79 @@
   function demoChildren() {
     return [{
       id: 'demo-student-1',
-      display_name: '张明',
+      display_name: 'Alex Zhang',
       class_id: 'demo-class-1',
-      class_name: '初三8班',
+      class_name: 'Grade 9 Class 8',
       student_no: '12',
-      relation: '家长'
+      relation: 'Parent'
     }];
   }
 
   function demoRecords() {
     return [
       {
-        id: 'demo-hw-1', kind: 'homework', subject: '数学', teacher_name: '李老师',
-        title: '周测十一', event_date: '2026-12-29', published_at: '2026-12-29T21:40:00+08:00',
+        id: 'demo-hw-1', kind: 'homework', subject: 'Mathematics', teacher_name: 'Ms. Li',
+        title: 'Weekly Quiz 11', event_date: '2026-12-29', published_at: '2026-12-29T21:40:00+08:00',
         score: 51, full_score: 54, score_label: '',
-        summary: '整体作答情况良好，基础题和解答题完成较稳，第 7 题内切圆半径计算有误。',
-        comment: '请结合批注订正第 7 题，重新写出边心距的计算过程。',
+        summary: 'Overall performance was solid. Basic and extended-response questions were completed well. Question 7 had an error calculating the inradius.',
+        comment: 'Review the annotations, correct Question 7, and rewrite the apothem calculation.',
         files: [
-          { id: 'df1', file_name: '周测十一-第1页.jpg', mime: 'image/jpeg', page_no: 1, sort_order: 1, demo: true, demo_title: '周测十一', demo_page: 1 },
-          { id: 'df2', file_name: '周测十一-第2页.jpg', mime: 'image/jpeg', page_no: 2, sort_order: 2, demo: true, demo_title: '周测十一', demo_page: 2 }
+          { id: 'df1', file_name: 'Weekly-Quiz-11-Page-1.jpg', mime: 'image/jpeg', page_no: 1, sort_order: 1, demo: true, demo_title: 'Weekly Quiz 11', demo_page: 1 },
+          { id: 'df2', file_name: 'Weekly-Quiz-11-Page-2.jpg', mime: 'image/jpeg', page_no: 2, sort_order: 2, demo: true, demo_title: 'Weekly Quiz 11', demo_page: 2 }
         ]
       },
       {
-        id: 'demo-exam-1', kind: 'exam', subject: '数学', teacher_name: '李老师',
-        title: '第三章单元测试', event_date: '2026-12-22', published_at: '2026-12-23T08:10:00+08:00',
+        id: 'demo-exam-1', kind: 'exam', subject: 'Mathematics', teacher_name: 'Ms. Li',
+        title: 'Chapter 3 Unit Test', event_date: '2026-12-22', published_at: '2026-12-23T08:10:00+08:00',
         score: 88, full_score: 100, score_label: '',
-        summary: '基础知识掌握较好，圆的综合证明题失分较多。',
-        comment: '订正第 22、24 题，并整理两类常见辅助线。',
+        summary: 'Core concepts were well understood. The most points were lost on comprehensive circle proofs.',
+        comment: 'Correct Questions 22 and 24, then review the two common auxiliary-line methods.',
         files: [
-          { id: 'df3', file_name: '第三章单元测试-批注.jpg', mime: 'image/jpeg', page_no: 1, sort_order: 1, demo: true, demo_title: '第三章单元测试', demo_page: 1 }
+          { id: 'df3', file_name: 'Chapter-3-Unit-Test-Annotated.jpg', mime: 'image/jpeg', page_no: 1, sort_order: 1, demo: true, demo_title: 'Chapter 3 Unit Test', demo_page: 1 }
         ]
       },
       {
-        id: 'demo-hw-2', kind: 'homework', subject: '英语', teacher_name: '陈老师',
-        title: 'Unit 6 阅读理解练习', event_date: '2026-12-20', published_at: '2026-12-20T17:25:00+08:00',
-        score: null, full_score: null, score_label: '优秀',
-        summary: '阅读准确率较高，能根据上下文推断词义。',
+        id: 'demo-hw-2', kind: 'homework', subject: 'English', teacher_name: 'Mr. Chen',
+        title: 'Unit 6 Reading Practice', event_date: '2026-12-20', published_at: '2026-12-20T17:25:00+08:00',
+        score: null, full_score: null, score_label: 'Excellent',
+        summary: 'Reading accuracy was high, with good use of context to infer word meaning.',
         comment: '', files: []
       },
       {
-        id: 'demo-class-1', kind: 'classroom', subject: '数学', teacher_name: '李老师',
-        title: '课堂表现', event_date: '2026-12-18', published_at: '2026-12-18T16:50:00+08:00',
+        id: 'demo-class-1', kind: 'classroom', subject: 'Mathematics', teacher_name: 'Ms. Li',
+        title: 'Classroom Performance', event_date: '2026-12-18', published_at: '2026-12-18T16:50:00+08:00',
         score: null, full_score: null, score_label: '+2',
-        summary: '课堂主动回答几何证明思路，表达清晰。',
+        summary: 'Actively explained a geometry proof in class with clear reasoning.',
         comment: '', files: []
       },
       {
-        id: 'demo-quality-1', kind: 'quality', subject: '综合素养', teacher_name: '李老师',
-        title: '十二月综合素养记录', event_date: '2026-12-15', published_at: '2026-12-15T18:00:00+08:00',
-        score: null, full_score: null, score_label: '良好',
-        summary: '学习态度认真，课堂纪律良好，积极参与班级事务。',
-        comment: '下一阶段建议加强理科错题整理，并坚持每周复盘一次。',
+        id: 'demo-quality-1', kind: 'quality', subject: 'Holistic Development', teacher_name: 'Ms. Li',
+        title: 'December Holistic Development Record', event_date: '2026-12-15', published_at: '2026-12-15T18:00:00+08:00',
+        score: null, full_score: null, score_label: 'Good',
+        summary: 'Showed a serious approach to learning, good classroom conduct, and active participation in class activities.',
+        comment: 'Next term: organize science mistakes more consistently and review them once a week.',
         files: []
       },
       {
-        id: 'demo-honor-1', kind: 'honor', subject: '荣誉', teacher_name: '李老师',
-        title: '校运会先进个人', event_date: '2026-12-10', published_at: '2026-12-10T16:30:00+08:00',
+        id: 'demo-honor-1', kind: 'honor', subject: 'Honors', teacher_name: 'Ms. Li',
+        title: 'Outstanding Student at the School Sports Meet', event_date: '2026-12-10', published_at: '2026-12-10T16:30:00+08:00',
         score: null, full_score: null, score_label: '',
-        summary: '在校运会班级服务和集体项目中表现积极。',
+        summary: 'Contributed actively to class service and team events at the school sports meet.',
         comment: '', files: []
       },
       {
-        id: 'demo-exam-2', kind: 'exam', subject: '物理', teacher_name: '周老师',
-        title: '期中物理测试', event_date: '2026-11-10', published_at: '2026-11-11T09:20:00+08:00',
+        id: 'demo-exam-2', kind: 'exam', subject: 'Physics', teacher_name: 'Mr. Zhou',
+        title: 'Midterm Physics Test', event_date: '2026-11-10', published_at: '2026-11-11T09:20:00+08:00',
         score: 76, full_score: 100, score_label: '',
-        summary: '电学计算题步骤不完整，实验题概念掌握较好。',
-        comment: '订正计算题时写清公式、代入和单位。', files: []
+        summary: 'Electricity calculations need more complete steps. Experimental concepts were well understood.',
+        comment: 'When correcting calculations, show the formula, substitution, and units clearly.', files: []
       },
       {
-        id: 'demo-report-1', kind: 'report', subject: '成长报告', teacher_name: '李老师',
-        title: '2025-2026 学年第二学期成长报告', event_date: '2026-07-05', published_at: '2026-07-05T15:00:00+08:00',
+        id: 'demo-report-1', kind: 'report', subject: 'Growth Report', teacher_name: 'Ms. Li',
+        title: '2025-2026 Second Semester Growth Report', event_date: '2026-07-05', published_at: '2026-07-05T15:00:00+08:00',
         score: null, full_score: null, score_label: '',
-        summary: '本学期学习习惯稳定，作业完成质量持续提升，集体责任感较强。',
-        comment: '暑假建议坚持阅读，每周整理一次错题，为新学期打好基础。',
+        summary: 'Study habits remained consistent this semester, homework quality improved, and a strong sense of responsibility was shown.',
+        comment: 'Over the break, keep reading regularly and review mistakes once a week.',
         files: []
       }
     ];
@@ -471,10 +471,10 @@
 
     g.fillStyle = '#1f2421';
     g.font = '700 28px "PingFang SC", "Microsoft YaHei", sans-serif';
-    g.fillText(String(file.demo_title || '学生作业') + '  ' + (file.demo_page || 1), 66, 86);
+    g.fillText(String(file.demo_title || 'Student Work') + '  ' + (file.demo_page || 1), 66, 86);
     g.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     g.fillStyle = '#4d5752';
-    g.fillText('班级：初三8班    姓名：张明    日期：2026-12-29', 66, 120);
+    g.fillText('Class: Grade 9 Class 8    Name: Alex Zhang    Date: 2026-12-29', 66, 120);
 
     g.strokeStyle = '#d7d6cf';
     g.lineWidth = 1;
@@ -487,9 +487,9 @@
 
     g.fillStyle = '#222826';
     g.font = '21px "PingFang SC", "Microsoft YaHei", sans-serif';
-    g.fillText('1. 正多边形的中心角为 45°，则正多边形的边数是（    ）', 66, 188);
-    g.fillText('2. 填写计算结果：(-1/3)⁻³ = ______', 66, 275);
-    g.fillText('3. 如图，已知四边形 ABCD 与四边形 EFGH 相似，求对应边。', 66, 362);
+    g.fillText('1. A regular polygon has a central angle of 45 degrees. How many sides does it have?', 66, 188);
+    g.fillText('2. Calculate: (-1/3)^-3 = ______', 66, 275);
+    g.fillText('3. Quadrilaterals ABCD and EFGH are similar. Find the corresponding sides.', 66, 362);
 
     g.fillStyle = '#33465e';
     g.font = '27px "Kaiti SC", "STKaiti", "KaiTi", serif';
@@ -499,8 +499,8 @@
     g.fillText('C', 0, 0);
     g.restore();
     g.fillText('27', 360, 275);
-    g.fillText('∵ 360° ÷ 45° = 8', 122, 510);
-    g.fillText('∴ 这个正多边形是正八边形', 122, 554);
+    g.fillText('Because 360 / 45 = 8', 122, 510);
+    g.fillText('Therefore, the polygon is a regular octagon', 122, 554);
 
     g.strokeStyle = '#c92a2a';
     g.lineWidth = 4;
@@ -515,9 +515,9 @@
     g.strokeRect(66, 638, 520, 184);
     g.fillStyle = '#c92a2a';
     g.font = '21px "PingFang SC", "Microsoft YaHei", sans-serif';
-    g.fillText('原因：把内切圆半径误写成了边长。', 84, 676);
-    g.fillText('建议：先画出边心距，再利用直角三角形求半径。', 84, 710);
-    g.fillText('订正后再检查单位与结果。', 84, 744);
+    g.fillText('Reason: the inradius was mistaken for the side length.', 84, 676);
+    g.fillText('Tip: draw the apothem, then use a right triangle to find the radius.', 84, 710);
+    g.fillText('Check the units and calculation after correcting.', 84, 744);
 
     g.fillStyle = '#1d7a43';
     g.font = '36px "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -525,9 +525,9 @@
 
     g.fillStyle = '#777b77';
     g.font = '13px "PingFang SC", "Microsoft YaHei", sans-serif';
-    g.fillText('家长端演示文件', 68, 1206);
+    g.fillText('Parent Portal Demo File', 68, 1206);
     g.textAlign = 'right';
-    g.fillText('第 ' + (file.demo_page || 1) + ' 页', 832, 1206);
+    g.fillText('Page ' + (file.demo_page || 1), 832, 1206);
     return cv.toDataURL('image/jpeg', 0.88);
   }
 
@@ -574,9 +574,9 @@
   function renderStudent() {
     var s = state.current;
     if (!s) return;
-    $('#studentAvatar').textContent = String(s.display_name || '学').slice(0, 1);
-    $('#studentMeta').textContent = (s.class_name || '') + (s.student_no ? ' · 学号 ' + s.student_no : '');
-    $('#studentName').textContent = s.display_name || '学生';
+    $('#studentAvatar').textContent = String(s.display_name || 'S').slice(0, 1);
+    $('#studentMeta').textContent = (s.class_name || '') + (s.student_no ? ' · Student ID ' + s.student_no : '');
+    $('#studentName').textContent = s.display_name || 'Student';
   }
 
   function renderSummary() {
@@ -586,9 +586,9 @@
       exam: state.records.filter(function (r) { return r.kind === 'exam'; }).length
     };
     $('#summaryStats').innerHTML =
-      '<div class="summary-stat"><b>' + counts.all + '</b><span>已发布</span></div>' +
-      '<div class="summary-stat"><b>' + counts.homework + '</b><span>作业</span></div>' +
-      '<div class="summary-stat"><b>' + counts.exam + '</b><span>考试</span></div>';
+      '<div class="summary-stat"><b>' + counts.all + '</b><span>Published</span></div>' +
+      '<div class="summary-stat"><b>' + counts.homework + '</b><span>Homework</span></div>' +
+      '<div class="summary-stat"><b>' + counts.exam + '</b><span>Exams</span></div>';
   }
 
   function renderFilters() {
@@ -596,7 +596,7 @@
     state.records.forEach(function (r) { counts[r.kind] = (counts[r.kind] || 0) + 1; });
     var kinds = Object.keys(counts).sort(function (a, b) { return kindInfo(a).order - kindInfo(b).order; });
     if (state.filter !== 'all' && !counts[state.filter]) state.filter = 'all';
-    var tabs = [{ key: 'all', label: '全部', count: state.records.length }];
+    var tabs = [{ key: 'all', label: 'All', count: state.records.length }];
     kinds.forEach(function (k) { tabs.push({ key: k, label: kindInfo(k).label, count: counts[k] }); });
     $('#filterTabs').innerHTML = tabs.map(function (t) {
       return '<button class="filter-tab' + (state.filter === t.key ? ' active' : '') + '" type="button" role="tab" ' +
@@ -609,17 +609,17 @@
     var box = $('#recordList');
     var list = state.records.filter(function (r) { return state.filter === 'all' || r.kind === state.filter; });
     $('#recordCountLabel').textContent = list.length
-      ? '共 ' + list.length + ' 条记录，按时间从近到远排列'
-      : '按时间查看历史发布';
+      ? list.length + (list.length === 1 ? ' record' : ' records') + ', newest first'
+      : 'View published records by date';
     if (!list.length) {
-      box.innerHTML = '<div class="empty-state">目前还没有老师发布的记录</div>';
+      box.innerHTML = '<div class="empty-state">No records have been published yet.</div>';
       return;
     }
     box.innerHTML = list.map(function (r) {
       var dp = dateParts(r.event_date || r.published_at);
       var meta = [r.subject, r.teacher_name].filter(Boolean).join(' · ');
       var score = scoreText(r);
-      var summary = r.summary || r.comment || '查看本次记录详情';
+      var summary = r.summary || r.comment || 'View this record';
       var fileCount = (r.files || []).length;
       return '<button class="record-row" type="button" data-record-id="' + esc(r.id) + '">' +
         '<div class="record-date"><b>' + esc(dp.day) + '</b><span>' + esc(dp.month) + '</span></div>' +
@@ -629,7 +629,7 @@
         (score ? '<span class="record-score">' + esc(score) + '</span>' : '') +
         '</div><h3>' + esc(r.title || kindInfo(r.kind).label) + '</h3>' +
         '<p class="record-summary">' + esc(summary) + '</p>' +
-        '<div class="record-foot"><span>查看详情</span>' + (fileCount ? '<span>含 ' + fileCount + ' 页批注扫描件</span>' : '') + '</div>' +
+        '<div class="record-foot"><span>View Details</span>' + (fileCount ? '<span>' + fileCount + (fileCount === 1 ? ' annotated scan' : ' annotated scans') + '</span>' : '') + '</div>' +
         '</div></button>';
     }).join('');
   }
@@ -644,15 +644,15 @@
       renderFilters();
       renderRecords();
     } catch (e) {
-      if (e && e.status === 401) { showLogin('登录已过期，请重新登录'); return; }
-      $('#recordList').innerHTML = '<div class="empty-state">记录加载失败，请点击右上角“刷新”重试</div>';
-      showToast((e && e.message) || '记录加载失败');
+      if (e && e.status === 401) { showLogin('Your session has expired. Please sign in again.'); return; }
+      $('#recordList').innerHTML = '<div class="empty-state">Failed to load records. Select Refresh to try again.</div>';
+      showToast((e && e.message) || 'Failed to load records.');
     }
   }
 
   async function enterPortal() {
     showScreen('portal');
-    $('#studentName').textContent = '正在读取';
+    $('#studentName').textContent = 'Loading';
     $('#studentMeta').textContent = '';
     $('#summaryStats').innerHTML = '';
     $('#filterTabs').innerHTML = '';
@@ -660,8 +660,8 @@
     try {
       state.children = await api.getChildren();
       if (!state.children.length) {
-        $('#studentName').textContent = '未关联学生';
-        $('#recordList').innerHTML = '<div class="empty-state">当前账号还没有关联学生，请联系班主任处理。</div>';
+        $('#studentName').textContent = 'No Student Linked';
+        $('#recordList').innerHTML = '<div class="empty-state">This account is not linked to a student. Please contact the teacher.</div>';
         return;
       }
       var last = '';
@@ -671,9 +671,9 @@
       renderStudent();
       await loadStudentData();
     } catch (e) {
-      if (e && e.status === 401) { showLogin('登录已过期，请重新登录'); return; }
-      $('#studentName').textContent = '读取失败';
-      $('#recordList').innerHTML = '<div class="empty-state">' + esc((e && e.message) || '读取失败，请稍后重试') + '</div>';
+      if (e && e.status === 401) { showLogin('Your session has expired. Please sign in again.'); return; }
+      $('#studentName').textContent = 'Unable to Load';
+      $('#recordList').innerHTML = '<div class="empty-state">' + esc((e && e.message) || 'Unable to load data. Please try again later.') + '</div>';
     }
   }
 
@@ -697,12 +697,12 @@
     var dp = dateParts(record.event_date || record.published_at);
     var score = scoreText(record);
     var meta = [
-      ['类型', kindInfo(record.kind).label],
-      ['学科', record.subject || '—'],
-      ['发布老师', record.teacher_name || '—'],
-      ['日期', dp.full],
-      score ? ['成绩 / 评价', score] : null,
-      record.published_at ? ['发布时间', formatDateTime(record.published_at)] : null
+      ['Type', kindInfo(record.kind).label],
+      ['Subject', record.subject || '—'],
+      ['Teacher', record.teacher_name || '—'],
+      ['Date', dp.full],
+      score ? ['Score / Rating', score] : null,
+      record.published_at ? ['Published', formatDateTime(record.published_at)] : null
     ].filter(Boolean);
 
     $('#detailHeader').innerHTML =
@@ -720,12 +720,12 @@
 
     var files = record.files || [];
     $('#detailFilesSection').hidden = !files.length;
-    $('#detailFileCount').textContent = files.length ? '共 ' + files.length + ' 页' : '';
+    $('#detailFileCount').textContent = files.length ? files.length + (files.length === 1 ? ' page' : ' pages') : '';
     var grid = $('#detailFiles');
     grid.innerHTML = files.map(function (f, idx) {
       return '<button class="file-tile" type="button" data-file-index="' + idx + '">' +
-        '<div class="file-tile-preview" data-preview-index="' + idx + '">正在加载</div>' +
-        '<div class="file-tile-caption"><span>' + esc(f.file_name || ('第 ' + (idx + 1) + ' 页')) + '</span><span>查看</span></div>' +
+        '<div class="file-tile-preview" data-preview-index="' + idx + '">Loading</div>' +
+        '<div class="file-tile-caption"><span>' + esc(f.file_name || ('Page ' + (idx + 1))) + '</span><span>View</span></div>' +
         '</button>';
     }).join('');
 
@@ -742,10 +742,10 @@
       loadFileUrl(f).then(function (url) {
         var preview = grid.querySelector('[data-preview-index="' + idx + '"]');
         if (!preview) return;
-        preview.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(f.file_name || ('批注扫描件第 ' + (idx + 1) + ' 页')) + '">';
+        preview.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(f.file_name || ('Annotated scan page ' + (idx + 1))) + '">';
       }).catch(function () {
         var preview = grid.querySelector('[data-preview-index="' + idx + '"]');
-        if (preview) preview.textContent = '加载失败';
+        if (preview) preview.textContent = 'Failed to load';
       });
     });
   }
@@ -764,7 +764,7 @@
     var img = $('#viewerImage'), loading = $('#viewerLoading');
     img.hidden = true;
     loading.hidden = false;
-    loading.textContent = '正在加载';
+    loading.textContent = 'Loading';
     $('#viewerCounter').textContent = (v.index + 1) + ' / ' + v.files.length;
     $('#viewerPrevButton').disabled = v.index <= 0;
     $('#viewerNextButton').disabled = v.index >= v.files.length - 1;
@@ -772,13 +772,13 @@
       var url = await loadFileUrl(file);
       v.url = url;
       img.src = url;
-      img.alt = file.file_name || ('批注扫描件第 ' + (v.index + 1) + ' 页');
+      img.alt = file.file_name || ('Annotated scan page ' + (v.index + 1));
       img.hidden = false;
       loading.hidden = true;
     } catch (e) {
       img.hidden = true;
       loading.hidden = false;
-      loading.textContent = '文件加载失败';
+      loading.textContent = 'Failed to load file';
     }
   }
 
@@ -809,13 +809,13 @@
       var objectUrl = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = objectUrl;
-      a.download = file.file_name || ('批注扫描件-' + (state.viewer.index + 1) + '.jpg');
+      a.download = file.file_name || ('annotated-scan-' + (state.viewer.index + 1) + '.jpg');
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1500);
     } catch (e) {
-      showToast('文件下载失败，请稍后重试');
+      showToast('Download failed. Please try again later.');
     }
   }
 
@@ -823,16 +823,16 @@
     try {
       var url = await loadFileUrl(file);
       var win = window.open(url, '_blank', 'noopener');
-      if (!win) showToast('浏览器拦截了新窗口，请允许打开 PDF 文件');
+      if (!win) showToast('The browser blocked the new window. Allow pop-ups to open PDF files.');
     } catch (e) {
-      showToast('PDF 文件打开失败，请稍后重试');
+      showToast('Could not open the PDF file. Please try again later.');
     }
   }
 
   function openModal(title, bodyHtml, footHtml) {
     $('#modalTitle').textContent = title;
     $('#modalBody').innerHTML = bodyHtml || '';
-    $('#modalFoot').innerHTML = footHtml || '<button class="button ghost" type="button" data-modal-close>关闭</button>';
+    $('#modalFoot').innerHTML = footHtml || '<button class="button ghost" type="button" data-modal-close>Close</button>';
     $('#modal').hidden = false;
   }
   function closeModal() {
@@ -848,17 +848,17 @@
         '" type="button" data-child-id="' + esc(c.id) + '">' +
         '<strong>' + esc(c.display_name) + '</strong><span>' + esc(c.class_name || '') + '</span></button>';
     }).join('') + '</div>';
-    openModal('选择孩子', body, '');
+    openModal('Select Student', body, '');
   }
 
   function openAccount() {
     var email = api.session && api.session.email ? api.session.email : '';
-    var body = '<p>当前账号：' + esc(email || '家长账号') + '</p>' +
+    var body = '<p>Current account: ' + esc(email || 'Parent Account') + '</p>' +
       '<div class="account-actions">' +
-      '<button class="button ghost wide" type="button" id="openPasswordButton">修改密码</button>' +
-      '<button class="button danger wide" type="button" id="logoutButton">退出登录</button>' +
+      '<button class="button ghost wide" type="button" id="openPasswordButton">Change Password</button>' +
+      '<button class="button danger wide" type="button" id="logoutButton">Sign Out</button>' +
       '</div>';
-    openModal('账号', body, '<button class="button ghost" type="button" data-modal-close>关闭</button>');
+    openModal('Account', body, '<button class="button ghost" type="button" data-modal-close>Close</button>');
     $('#openPasswordButton').addEventListener('click', openPasswordModal);
     $('#logoutButton').addEventListener('click', async function () {
       await api.signOut();
@@ -866,36 +866,36 @@
       state.current = null;
       state.records = [];
       closeModal();
-      showToast('已退出登录');
+      showToast('Signed out.');
       showLogin();
     });
   }
 
   function openPasswordModal() {
     var body = '<form id="passwordForm" class="password-form" novalidate>' +
-      '<div class="field"><label for="currentPassword">当前密码</label><input id="currentPassword" type="password" autocomplete="current-password"></div>' +
-      '<div class="field"><label for="newPassword">新密码</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="至少 6 位"></div>' +
-      '<div class="field"><label for="confirmPassword">再次输入新密码</label><input id="confirmPassword" type="password" autocomplete="new-password"></div>' +
+      '<div class="field"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password"></div>' +
+      '<div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>' +
+      '<div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password"></div>' +
       '<div id="passwordError" class="form-error" hidden></div>' +
       '</form>';
-    openModal('修改密码', body, '<button class="button ghost" type="button" data-modal-close>取消</button>' +
-      '<button class="button primary" id="savePasswordButton" type="button">保存新密码</button>');
+    openModal('Change Password', body, '<button class="button ghost" type="button" data-modal-close>Cancel</button>' +
+      '<button class="button primary" id="savePasswordButton" type="button">Save New Password</button>');
     $('#savePasswordButton').addEventListener('click', async function () {
       var error = $('#passwordError');
       var current = $('#currentPassword').value;
       var next = $('#newPassword').value;
       var confirm = $('#confirmPassword').value;
       error.hidden = true;
-      if (!current || !next) { error.textContent = '请填写当前密码和新密码'; error.hidden = false; return; }
-      if (next.length < 6) { error.textContent = '新密码至少需要 6 位'; error.hidden = false; return; }
-      if (next !== confirm) { error.textContent = '两次输入的新密码不一致'; error.hidden = false; return; }
-      setButtonBusy($('#savePasswordButton'), true, '正在保存');
+      if (!current || !next) { error.textContent = 'Enter your current password and new password.'; error.hidden = false; return; }
+      if (next.length < 6) { error.textContent = 'The new password must be at least 6 characters.'; error.hidden = false; return; }
+      if (next !== confirm) { error.textContent = 'The two new passwords do not match.'; error.hidden = false; return; }
+      setButtonBusy($('#savePasswordButton'), true, 'Saving');
       try {
         await api.updatePassword(current, next);
         closeModal();
-        showToast('密码已修改');
+        showToast('Password updated.');
       } catch (e) {
-        error.textContent = (e && e.message) || '密码修改失败';
+        error.textContent = (e && e.message) || 'Password update failed.';
         error.hidden = false;
         setButtonBusy($('#savePasswordButton'), false);
       }
@@ -910,18 +910,18 @@
       var error = $('#loginError');
       error.hidden = true;
       if (!code || !password) {
-        error.textContent = '请输入查询码和密码';
+        error.textContent = 'Enter your access code and password.';
         error.hidden = false;
         return;
       }
-      setButtonBusy($('#loginSubmit'), true, '正在登录');
+      setButtonBusy($('#loginSubmit'), true, 'Signing In');
       try {
         await api.signIn(code, password);
         setButtonBusy($('#loginSubmit'), false);
         await enterPortal();
       } catch (err) {
         setButtonBusy($('#loginSubmit'), false);
-        error.textContent = (err && err.message) || '登录失败，请稍后再试';
+        error.textContent = (err && err.message) || 'Sign-in failed. Please try again later.';
         error.hidden = false;
       }
     });
@@ -929,7 +929,7 @@
       var input = $('#loginPassword');
       var showing = input.type === 'text';
       input.type = showing ? 'password' : 'text';
-      this.textContent = showing ? '显示' : '隐藏';
+      this.textContent = showing ? 'Show' : 'Hide';
     });
     $('#filterTabs').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-filter]');
@@ -993,17 +993,15 @@
   }
 
   async function init() {
-    document.title = CFG.pageTitle + ' · 家长查询';
-    $('#loginSchoolName').textContent = CFG.schoolName;
+    document.title = CFG.pageTitle + ' · Parent Access';
     $('#loginPageTitle').textContent = CFG.pageTitle;
-    $('#topSchoolName').textContent = CFG.schoolName;
     $('#topPageTitle').textContent = CFG.pageTitle;
     if (api.localPreview) {
       $('#demoNote').hidden = false;
       api.localJson('/api/local/info').then(function (info) {
         if (info && info.hint) $('#demoNote').textContent = info.hint;
       }).catch(function () {
-        $('#demoNote').textContent = '请先在学校工作台点击“发布到家长端”';
+        $('#demoNote').textContent = 'Publish content from the school workbench first.';
       });
     } else {
       $('#demoNote').hidden = !api.demo;
